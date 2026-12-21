@@ -1,0 +1,59 @@
+{
+  "id": "yr_meter_dc",
+  "name": "YR-Meter DC Solar Monitor",
+  "description": "Tuya DC energy meter (category zndb, product id 5nv95ncyon8cyuls). Live data is in DP 120 and is only pushed after DP 44 = 'online' is written.",
+  "product_ids": ["5nv95ncyon8cyuls"],
+  "default_version": "3.5",
+  "trigger": { "dp": 44, "value": "online", "interval": 20 },
+  "stale_timeout": 90,
+  "poll_interval": 300,
+  "entities": [
+    {
+      "platform": "sensor",
+      "key": "voltage",
+      "name": "Voltage",
+      "dp": 120,
+      "decode": { "type": "base64", "offset": 1, "length": 2 },
+      "multiplier": 0.1,
+      "unit": "V",
+      "device_class": "voltage",
+      "state_class": "measurement",
+      "precision": 1
+    },
+    {
+      "platform": "sensor",
+      "key": "current",
+      "name": "Current",
+      "dp": 120,
+      "decode": { "type": "base64", "offset": 3, "length": 3 },
+      "multiplier": 0.01,
+      "unit": "A",
+      "device_class": "current",
+      "state_class": "measurement",
+      "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "power",
+      "name": "Power",
+      "dp": 120,
+      "decode": { "type": "base64", "offset": 6, "length": 3 },
+      "multiplier": 0.1,
+      "unit": "W",
+      "device_class": "power",
+      "state_class": "measurement",
+      "precision": 1
+    },
+    {
+      "platform": "sensor",
+      "key": "energy",
+      "name": "Total energy",
+      "dp": 1,
+      "multiplier": 0.01,
+      "unit": "kWh",
+      "device_class": "energy",
+      "state_class": "total_increasing",
+      "precision": 2
+    }
+  ]
+}

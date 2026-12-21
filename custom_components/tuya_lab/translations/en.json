@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose a device profile",
+        "description": "The profile tells the integration which data points (DPs) to read and how to decode them.",
+        "data": { "profile": "Device profile" }
+      },
+      "device": {
+        "title": "Device connection",
+        "description": "Enter the LAN details of the device. Close the Smart Life app while testing, many devices allow only one local connection.",
+        "data": {
+          "name": "Name",
+          "host": "IP address",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version"
+        }
+      },
+      "reconfigure": {
+        "title": "Update connection",
+        "data": {
+          "host": "IP address",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not read data from the device. Check the IP, that the Smart Life app is closed, and the protocol version.",
+      "invalid_auth": "Device refused the connection. The local key or protocol version is wrong."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reconfigure_successful": "Connection details updated."
+    }
+  }
+}
