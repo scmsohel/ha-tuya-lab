@@ -1,0 +1,96 @@
+{
+  "id": "dlq_breaker_1p",
+  "name": "Single-phase leakage breaker (Tuya dlq)",
+  "description": "Tuya single-phase breaker with energy metering (category dlq, product id u0cxoxtfelys3ufx). Live data is in DP 6 (phase_a). The meter only reports every few minutes unless DP 106 (refresh) is written true, which is what the Smart Life app does. Read-only: this profile never writes the breaker switch (DP 16) or any clear/reset DP.",
+  "product_ids": ["u0cxoxtfelys3ufx"],
+  "trigger": { "dp": 106, "value": true, "interval": 20 },
+  "stale_timeout": 90,
+  "poll_interval": 300,
+  "entities": [
+    {
+      "platform": "sensor",
+      "key": "voltage",
+      "name": "Voltage",
+      "dp": 6,
+      "decode": { "type": "base64", "offset": 0, "length": 2 },
+      "multiplier": 0.1,
+      "unit": "V",
+      "device_class": "voltage",
+      "state_class": "measurement",
+      "precision": 1
+    },
+    {
+      "platform": "sensor",
+      "key": "current",
+      "name": "Current",
+      "dp": 6,
+      "decode": { "type": "base64", "offset": 2, "length": 3 },
+      "multiplier": 0.001,
+      "unit": "A",
+      "device_class": "current",
+      "state_class": "measurement",
+      "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "power",
+      "name": "Power",
+      "dp": 6,
+      "decode": { "type": "base64", "offset": 5, "length": 3 },
+      "multiplier": 1,
+      "unit": "W",
+      "device_class": "power",
+      "state_class": "measurement",
+      "precision": 0
+    },
+    {
+      "platform": "sensor",
+      "key": "power_factor",
+      "name": "Power factor",
+      "dp": 104,
+      "multiplier": 0.001,
+      "device_class": "power_factor",
+      "state_class": "measurement",
+      "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "frequency",
+      "name": "Frequency",
+      "dp": 105,
+      "multiplier": 0.1,
+      "unit": "Hz",
+      "device_class": "frequency",
+      "state_class": "measurement",
+      "precision": 1
+    },
+    {
+      "platform": "sensor",
+      "key": "energy",
+      "name": "Total energy",
+      "dp": 1,
+      "multiplier": 0.01,
+      "unit": "kWh",
+      "device_class": "energy",
+      "state_class": "total_increasing",
+      "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "leakage_current",
+      "name": "Leakage current",
+      "dp": 15,
+      "unit": "mA",
+      "device_class": "current",
+      "state_class": "measurement",
+      "entity_category": "diagnostic"
+    },
+    {
+      "platform": "sensor",
+      "key": "breaker_id",
+      "name": "Breaker ID",
+      "dp": 19,
+      "entity_category": "diagnostic"
+    }
+  ]
+}
