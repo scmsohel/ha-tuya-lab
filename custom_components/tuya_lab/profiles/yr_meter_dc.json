@@ -1,10 +1,16 @@
 {
   "id": "yr_meter_dc",
   "name": "YR-Meter DC Solar Monitor",
-  "description": "Tuya DC energy meter (category zndb, product id 5nv95ncyon8cyuls). Live data is in DP 120 and is only pushed after DP 44 = 'online' is written.",
-  "product_ids": ["5nv95ncyon8cyuls"],
+  "description": "Tuya DC energy meter (category zndb, product id 5nv95ncyon8cyuls). Live data is in DP 120 and is only pushed after DP 44 = 'online' is written. DP 109 = peak values (max/min pairs) pushed about every 10 minutes; DP 103-106 = alarm thresholds.",
+  "product_ids": [
+    "5nv95ncyon8cyuls"
+  ],
   "default_version": "3.5",
-  "trigger": { "dp": 44, "value": "online", "interval": 20 },
+  "trigger": {
+    "dp": 44,
+    "value": "online",
+    "interval": 20
+  },
   "stale_timeout": 90,
   "poll_interval": 300,
   "entities": [
@@ -13,7 +19,11 @@
       "key": "voltage",
       "name": "Voltage",
       "dp": 120,
-      "decode": { "type": "base64", "offset": 1, "length": 2 },
+      "decode": {
+        "type": "base64",
+        "offset": 1,
+        "length": 2
+      },
       "multiplier": 0.1,
       "unit": "V",
       "device_class": "voltage",
@@ -25,7 +35,11 @@
       "key": "current",
       "name": "Current",
       "dp": 120,
-      "decode": { "type": "base64", "offset": 3, "length": 3 },
+      "decode": {
+        "type": "base64",
+        "offset": 3,
+        "length": 3
+      },
       "multiplier": 0.01,
       "unit": "A",
       "device_class": "current",
@@ -37,7 +51,11 @@
       "key": "power",
       "name": "Power",
       "dp": 120,
-      "decode": { "type": "base64", "offset": 6, "length": 3 },
+      "decode": {
+        "type": "base64",
+        "offset": 6,
+        "length": 3
+      },
       "multiplier": 0.1,
       "unit": "W",
       "device_class": "power",
@@ -54,6 +72,145 @@
       "device_class": "energy",
       "state_class": "total_increasing",
       "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "voltage_max_10min",
+      "name": "Voltage max (10 min)",
+      "dp": 109,
+      "decode": {
+        "type": "base64",
+        "offset": 1,
+        "length": 2
+      },
+      "multiplier": 0.1,
+      "unit": "V",
+      "device_class": "voltage",
+      "state_class": "measurement",
+      "precision": 1
+    },
+    {
+      "platform": "sensor",
+      "key": "voltage_min_10min",
+      "name": "Voltage min (10 min)",
+      "dp": 109,
+      "decode": {
+        "type": "base64",
+        "offset": 3,
+        "length": 2
+      },
+      "multiplier": 0.1,
+      "unit": "V",
+      "device_class": "voltage",
+      "state_class": "measurement",
+      "precision": 1
+    },
+    {
+      "platform": "sensor",
+      "key": "current_max_10min",
+      "name": "Current max (10 min)",
+      "dp": 109,
+      "decode": {
+        "type": "base64",
+        "offset": 5,
+        "length": 2
+      },
+      "multiplier": 0.01,
+      "unit": "A",
+      "device_class": "current",
+      "state_class": "measurement",
+      "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "current_min_10min",
+      "name": "Current min (10 min)",
+      "dp": 109,
+      "decode": {
+        "type": "base64",
+        "offset": 7,
+        "length": 2
+      },
+      "multiplier": 0.01,
+      "unit": "A",
+      "device_class": "current",
+      "state_class": "measurement",
+      "precision": 2
+    },
+    {
+      "platform": "sensor",
+      "key": "power_max_10min",
+      "name": "Power max (10 min)",
+      "dp": 109,
+      "decode": {
+        "type": "base64",
+        "offset": 13,
+        "length": 2
+      },
+      "multiplier": 1,
+      "unit": "W",
+      "device_class": "power",
+      "state_class": "measurement",
+      "precision": 0
+    },
+    {
+      "platform": "sensor",
+      "key": "power_min_10min",
+      "name": "Power min (10 min)",
+      "dp": 109,
+      "decode": {
+        "type": "base64",
+        "offset": 15,
+        "length": 2
+      },
+      "multiplier": 1,
+      "unit": "W",
+      "device_class": "power",
+      "state_class": "measurement",
+      "precision": 0
+    },
+    {
+      "platform": "sensor",
+      "key": "overvoltage_threshold",
+      "name": "Overvoltage threshold",
+      "dp": 103,
+      "unit": "V",
+      "device_class": "voltage",
+      "entity_category": "diagnostic"
+    },
+    {
+      "platform": "sensor",
+      "key": "undervoltage_threshold",
+      "name": "Undervoltage threshold",
+      "dp": 104,
+      "unit": "V",
+      "device_class": "voltage",
+      "entity_category": "diagnostic"
+    },
+    {
+      "platform": "sensor",
+      "key": "overcurrent_threshold",
+      "name": "Overcurrent threshold",
+      "dp": 105,
+      "unit": "A",
+      "device_class": "current",
+      "entity_category": "diagnostic"
+    },
+    {
+      "platform": "sensor",
+      "key": "overpower_threshold",
+      "name": "Overpower threshold",
+      "dp": 106,
+      "unit": "W",
+      "device_class": "power",
+      "entity_category": "diagnostic"
+    },
+    {
+      "platform": "sensor",
+      "key": "meter_type",
+      "name": "Meter type",
+      "dp": 150,
+      "entity_category": "diagnostic"
     }
   ]
 }

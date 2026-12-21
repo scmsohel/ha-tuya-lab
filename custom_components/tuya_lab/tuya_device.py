@@ -78,6 +78,7 @@ class TuyaLocalWorker(threading.Thread):
         if not dps and isinstance(result.get("data"), dict):
             dps = result["data"].get("dps")
         if dps:
+            _LOGGER.debug("%s: dps %s", self._host, dps)
             self._on_dps(dict(dps))
             self._last_data = time.monotonic()
 

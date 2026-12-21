@@ -9,6 +9,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -49,6 +50,8 @@ class TuyaProfileSensor(CoordinatorEntity[TuyaProfileCoordinator], SensorEntity)
             self._attr_state_class = SensorStateClass(sc)
         if (prec := spec.get("precision")) is not None:
             self._attr_suggested_display_precision = prec
+        if cat := spec.get("entity_category"):
+            self._attr_entity_category = EntityCategory(cat)
         self._attr_device_info = coordinator.device_info
 
     @property

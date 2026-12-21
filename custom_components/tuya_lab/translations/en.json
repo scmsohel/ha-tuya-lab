@@ -2,11 +2,6 @@
   "config": {
     "step": {
       "user": {
-        "title": "Choose a device profile",
-        "description": "The profile tells the integration which data points (DPs) to read and how to decode them.",
-        "data": { "profile": "Device profile" }
-      },
-      "device": {
         "title": "Device connection",
         "description": "Enter the LAN details of the device. Close the Smart Life app while testing, many devices allow only one local connection.",
         "data": {
@@ -15,6 +10,13 @@
           "device_id": "Device ID",
           "local_key": "Local key",
           "protocol_version": "Protocol version"
+        }
+      },
+      "profile": {
+        "title": "Choose a device profile",
+        "description": "The profile tells the integration which data points (DPs) to read and how to decode them.",
+        "data": {
+          "profile": "Device profile"
         }
       },
       "reconfigure": {

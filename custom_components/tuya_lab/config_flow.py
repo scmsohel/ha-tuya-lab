@@ -56,28 +56,10 @@ class TuyaProfileConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
-        self._profiles: dict[str, dict[str, Any]] = {}
-        self._profile_id: str | None = None
+        self._device: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        self._profiles = await async_get_profiles(self.hass)
-        if user_input is not None:
-            self._profile_id = user_input[CONF_PROFILE]
-            return await self.async_step_device()
-        options = [
-            SelectOptionDict(value=pid, label=p["name"]) for pid, p in self._profiles.items()
-        ]
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_PROFILE): SelectSelector(
-                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
-                )
-            }
-        )
-        return self.async_show_form(step_id="user", data_schema=schema)
-
-    async def async_step_device(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        profile = self._profiles[self._profile_id]
+        """Step 1: device connection details."""
         errors: dict[str, str] = {}
         if user_input is not None:
             data = {k: v.strip() if isinstance(v, str) else v for k, v in user_input.items()}
@@ -91,28 +73,46 @@ class TuyaProfileConfigFlow(ConfigFlow, domain=DOMAIN):
                 data[CONF_PROTOCOL_VERSION],
             )
             if error is None:
-                return self.async_create_entry(
-                    title=data[CONF_NAME], data={CONF_PROFILE: self._profile_id, **data}
-                )
+                self._device = data
+                return await self.async_step_profile()
             errors["base"] = error
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default=profile["name"]): str,
+                vol.Required(CONF_NAME, default="Tuya Lab Device"): str,
                 vol.Required(CONF_HOST): str,
                 vol.Required(CONF_DEVICE_ID): str,
                 vol.Required(CONF_LOCAL_KEY): str,
                 vol.Required(
-                    CONF_PROTOCOL_VERSION,
-                    default=profile.get("default_version", DEFAULT_PROTOCOL_VERSION),
+                    CONF_PROTOCOL_VERSION, default=DEFAULT_PROTOCOL_VERSION
                 ): _version_selector(),
             }
         )
         return self.async_show_form(
-            step_id="device",
+            step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
         )
+
+    async def async_step_profile(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Step 2: choose the profile for this device."""
+        profiles = await async_get_profiles(self.hass)
+        if user_input is not None:
+            return self.async_create_entry(
+                title=self._device[CONF_NAME],
+                data={**self._device, CONF_PROFILE: user_input[CONF_PROFILE]},
+            )
+        options = [
+            SelectOptionDict(value=pid, label=p["name"]) for pid, p in profiles.items()
+        ]
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_PROFILE): SelectSelector(
+                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                )
+            }
+        )
+        return self.async_show_form(step_id="profile", data_schema=schema)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
