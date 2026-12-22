@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -14,11 +15,15 @@ from .const import (
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
     CONF_PROTOCOL_VERSION,
+    CONF_UPDATE_INTERVAL,
     DOMAIN,
 )
 from .tuya_device import TuyaLocalWorker
 
 _LOGGER = logging.getLogger(__name__)
+
+# Samples arriving up to this many seconds early still count as "due".
+_JITTER = 5
 
 
 class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -31,6 +36,20 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.profile = profile
         self.connected = False
         self.data = {}
+        self._latest: dict[str, Any] = {}
+        self._last_publish = 0.0
+        self._interval = int(entry.options.get(CONF_UPDATE_INTERVAL, 0))
+        self._live_dps = {str(d) for d in profile.get("live_dps", [])}
+
+        trigger = profile.get("trigger")
+        stale = int(profile.get("stale_timeout", 90))
+        if trigger:
+            trigger = dict(trigger)
+            # No need to poke the device more often than we publish.
+            trigger["interval"] = max(int(trigger["interval"]), self._interval)
+        if self._interval:
+            stale = max(stale, self._interval + 90)
+
         self.device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.data[CONF_DEVICE_ID])},
             name=entry.title,
@@ -42,8 +61,8 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             device_id=entry.data[CONF_DEVICE_ID],
             local_key=entry.data[CONF_LOCAL_KEY],
             version=float(entry.data[CONF_PROTOCOL_VERSION]),
-            trigger=profile.get("trigger"),
-            stale_timeout=int(profile.get("stale_timeout", 90)),
+            trigger=trigger,
+            stale_timeout=stale,
             poll_interval=int(profile.get("poll_interval", 300)),
             on_dps=lambda dps: hass.loop.call_soon_threadsafe(self._handle_dps, dps),
             on_state=lambda ok: hass.loop.call_soon_threadsafe(self._handle_state, ok),
@@ -66,5 +85,17 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _handle_dps(self, dps: dict[str, Any]) -> None:
-        merged = {**(self.data or {}), **{str(k): v for k, v in dps.items()}}
-        self.async_set_updated_data(merged)
+        incoming = {str(k): v for k, v in dps.items()}
+        self._latest.update(incoming)
+        is_live = bool(self._live_dps) and bool(set(incoming) & self._live_dps)
+        only_live = bool(self._live_dps) and set(incoming) <= self._live_dps
+        now = time.monotonic()
+        if (
+            self._interval
+            and only_live
+            and now - self._last_publish < self._interval - _JITTER
+        ):
+            return  # too soon, keep the value for the next publish
+        if is_live:
+            self._last_publish = now
+        self.async_set_updated_data(dict(self._latest))

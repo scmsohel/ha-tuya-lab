@@ -6,8 +6,14 @@ from typing import Any
 import tinytuya
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_HOST, CONF_NAME
+from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
@@ -21,9 +27,11 @@ from .const import (
     CONF_LOCAL_KEY,
     CONF_PROFILE,
     CONF_PROTOCOL_VERSION,
+    CONF_UPDATE_INTERVAL,
     DEFAULT_PROTOCOL_VERSION,
     DOMAIN,
     PROTOCOL_VERSIONS,
+    UPDATE_INTERVAL_OPTIONS,
 )
 
 
@@ -54,6 +62,11 @@ def _version_selector() -> SelectSelector:
 
 class TuyaProfileConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return TuyaLabOptionsFlow()
 
     def __init__(self) -> None:
         self._device: dict[str, Any] = {}
@@ -144,3 +157,28 @@ class TuyaProfileConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+
+class TuyaLabOptionsFlow(OptionsFlow):
+    """Options: how often the live sensors update."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_UPDATE_INTERVAL: int(user_input[CONF_UPDATE_INTERVAL])}
+            )
+        current = str(self.config_entry.options.get(CONF_UPDATE_INTERVAL, 0))
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_UPDATE_INTERVAL, default=current): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value=v, label=l)
+                            for v, l in UPDATE_INTERVAL_OPTIONS
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                )
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

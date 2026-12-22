@@ -36,5 +36,16 @@
       "already_configured": "This device is already configured.",
       "reconfigure_successful": "Connection details updated."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update interval",
+        "description": "How often the live sensors (voltage, current, power ...) are updated in Home Assistant. Longer intervals mean fewer database writes. Energy and other slow values still update when the device reports them.",
+        "data": {
+          "update_interval": "Update interval"
+        }
+      }
+    }
   }
 }
