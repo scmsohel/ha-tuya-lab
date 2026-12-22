@@ -2,7 +2,31 @@
   "config": {
     "step": {
       "user": {
-        "title": "Device connection",
+        "title": "Add a Tuya device",
+        "description": "Scanning finds Tuya devices on your network (about 20 seconds). You still need the local key.",
+        "menu_options": {
+          "scan": "Scan the network for Tuya devices",
+          "manual": "Enter the details by hand"
+        }
+      },
+      "pick": {
+        "title": "Choose a device",
+        "description": "Tuya devices heard on your network.",
+        "data": {
+          "device": "Device"
+        }
+      },
+      "key": {
+        "title": "Local key",
+        "description": "Found **{host}** (`{device_id}`).\\nProfile: {profile}.\\nGet the local key with `python -m tinytuya wizard` or the Tuya IoT Platform. Close the Smart Life app first.",
+        "data": {
+          "name": "Name",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version"
+        }
+      },
+      "manual": {
+        "title": "Enter device details",
         "description": "Enter the LAN details of the device. Close the Smart Life app while testing, many devices allow only one local connection.",
         "data": {
           "name": "Name",
@@ -30,7 +54,8 @@
     },
     "error": {
       "cannot_connect": "Could not read data from the device. Check the IP, that the Smart Life app is closed, and the protocol version.",
-      "invalid_auth": "Device refused the connection. The local key or protocol version is wrong."
+      "invalid_auth": "Device refused the connection. The local key or protocol version is wrong.",
+      "no_devices_found": "No new Tuya devices were heard on the network. Make sure Home Assistant is on the same network (or enter the details by hand)."
     },
     "abort": {
       "already_configured": "This device is already configured.",

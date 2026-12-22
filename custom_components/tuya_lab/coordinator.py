@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from functools import partial
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -20,6 +21,7 @@ from .const import (
     CONF_UPDATE_INTERVAL,
     DOMAIN,
 )
+from .discovery import scan_devices
 from .tuya_device import TuyaLocalWorker
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +38,9 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         super().__init__(hass, _LOGGER, name=f"{DOMAIN} {entry.title}", update_interval=None)
         self.profile = profile
+        self._entry = entry
+        self._rediscovering = False
+        self._last_discovery = 0.0
         self.connected = False
         self.data = {}
         self._latest: dict[str, Any] = {}
@@ -73,6 +78,7 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             on_state=lambda ok: hass.loop.call_soon_threadsafe(self._handle_state, ok),
             socket_timeout=1 if has_remote else 3,
             heartbeat_interval=int(profile.get("heartbeat_interval", 0)),
+            on_failure=lambda n: hass.loop.call_soon_threadsafe(self._handle_failure, n),
         )
 
     def start(self) -> None:
@@ -100,6 +106,40 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             waiters = self._waiters.get(str(dp), [])
             if fut in waiters:
                 waiters.remove(fut)
+
+    @callback
+    def _handle_failure(self, failures: int) -> None:
+        """Couldn't connect: every 3rd failure, look for the device at a new IP."""
+        if failures < 3 or failures % 3:
+            return
+        if self._rediscovering or time.monotonic() - self._last_discovery < 300:
+            return
+        self._rediscovering = True
+        self.hass.async_create_background_task(
+            self._async_rediscover(), f"{DOMAIN} rediscover"
+        )
+
+    async def _async_rediscover(self) -> None:
+        device_id = self._entry.data[CONF_DEVICE_ID]
+        try:
+            found = await self.hass.async_add_executor_job(
+                partial(scan_devices, 12, [device_id])
+            )
+        finally:
+            self._last_discovery = time.monotonic()
+            self._rediscovering = False
+        info = found.get(device_id)
+        if info and info["ip"] != self._entry.data[CONF_HOST]:
+            _LOGGER.warning(
+                "%s moved from %s to %s, updating",
+                self._entry.title,
+                self._entry.data[CONF_HOST],
+                info["ip"],
+            )
+            # The update listener reloads the entry with the new address.
+            self.hass.config_entries.async_update_entry(
+                self._entry, data={**self._entry.data, CONF_HOST: info["ip"]}
+            )
 
     @callback
     def _handle_state(self, connected: bool) -> None:

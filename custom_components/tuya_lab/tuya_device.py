@@ -32,6 +32,7 @@ class TuyaLocalWorker(threading.Thread):
         on_state: Callable[[bool], None],
         socket_timeout: float = 3,
         heartbeat_interval: int = 0,
+        on_failure: Callable[[int], None] | None = None,
     ) -> None:
         super().__init__(daemon=True, name=f"tuya_lab_{device_id}")
         self._host = host
@@ -45,6 +46,8 @@ class TuyaLocalWorker(threading.Thread):
         self._on_state = on_state
         self._socket_timeout = socket_timeout
         self._heartbeat = heartbeat_interval
+        self._on_failure = on_failure
+        self._session_ok = False
         self._commands: queue.Queue[tuple[int, Any]] = queue.Queue()
         self._stop_event = threading.Event()
         self._was_connected = False
@@ -65,11 +68,19 @@ class TuyaLocalWorker(threading.Thread):
             dev.set_value(dp, value, nowait=True)
 
     def run(self) -> None:
+        failures = 0
         while not self._stop_event.is_set():
+            self._session_ok = False
             try:
                 self._session()
             except Exception as err:  # noqa: BLE001
                 _LOGGER.debug("%s: session ended: %s", self._host, err)
+            if self._session_ok:
+                failures = 0
+            else:
+                failures += 1
+                if self._on_failure and not self._stop_event.is_set():
+                    self._on_failure(failures)
             if self._was_connected:
                 _LOGGER.warning("%s: lost connection, retrying", self._host)
                 self._was_connected = False
@@ -106,6 +117,7 @@ class TuyaLocalWorker(threading.Thread):
         first = dev.status()
         if not isinstance(first, dict) or "Error" in first:
             raise ConnectionError(first)
+        self._session_ok = True
         self._on_state(True)
         if not self._was_connected:
             _LOGGER.info("%s: connected", self._host)
