@@ -1,6 +1,7 @@
 """Push coordinator fed by the background worker thread."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -40,6 +42,9 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_publish = 0.0
         self._interval = int(entry.options.get(CONF_UPDATE_INTERVAL, 0))
         self._live_dps = {str(d) for d in profile.get("live_dps", [])}
+        self._waiters: dict[str, list[asyncio.Future]] = {}
+        self.blaster = None  # BlasterController, set up by __init__ for blaster profiles
+        has_remote = any(e.get("platform") == "remote" for e in profile["entities"])
 
         trigger = profile.get("trigger")
         stale = int(profile.get("stale_timeout", 90))
@@ -47,7 +52,7 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             trigger = dict(trigger)
             # No need to poke the device more often than we publish.
             trigger["interval"] = max(int(trigger["interval"]), self._interval)
-        if self._interval:
+        if self._interval and stale:
             stale = max(stale, self._interval + 90)
 
         self.device_info = DeviceInfo(
@@ -66,6 +71,8 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             poll_interval=int(profile.get("poll_interval", 300)),
             on_dps=lambda dps: hass.loop.call_soon_threadsafe(self._handle_dps, dps),
             on_state=lambda ok: hass.loop.call_soon_threadsafe(self._handle_state, ok),
+            socket_timeout=1 if has_remote else 3,
+            heartbeat_interval=int(profile.get("heartbeat_interval", 0)),
         )
 
     def start(self) -> None:
@@ -77,6 +84,23 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._worker.is_alive():
             await self.hass.async_add_executor_job(self._worker.join, 8)
 
+    def send(self, dp: int, value: Any) -> None:
+        """Write a DP value to the device (via the worker thread)."""
+        if not self.connected:
+            raise HomeAssistantError("Device is not connected")
+        self._worker.send(dp, value)
+
+    async def async_wait_for_dp(self, dp: int, timeout: float) -> Any:
+        """Wait until the device next reports this DP."""
+        fut = self.hass.loop.create_future()
+        self._waiters.setdefault(str(dp), []).append(fut)
+        try:
+            return await asyncio.wait_for(fut, timeout)
+        finally:
+            waiters = self._waiters.get(str(dp), [])
+            if fut in waiters:
+                waiters.remove(fut)
+
     @callback
     def _handle_state(self, connected: bool) -> None:
         if connected != self.connected:
@@ -86,6 +110,10 @@ class TuyaProfileCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def _handle_dps(self, dps: dict[str, Any]) -> None:
         incoming = {str(k): v for k, v in dps.items()}
+        for dp, value in incoming.items():
+            for fut in self._waiters.pop(dp, []):
+                if not fut.done():
+                    fut.set_result(value)
         self._latest.update(incoming)
         is_live = bool(self._live_dps) and bool(set(incoming) & self._live_dps)
         only_live = bool(self._live_dps) and set(incoming) <= self._live_dps

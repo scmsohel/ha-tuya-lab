@@ -51,7 +51,7 @@ def test_connection(host: str, device_id: str, local_key: str, version: str) -> 
         return "cannot_connect"
     if "Error" in result:
         return "invalid_auth" if str(result.get("Err")) == "914" else "cannot_connect"
-    return None if result.get("dps") else "cannot_connect"
+    return None if "dps" in result else "cannot_connect"
 
 
 def _version_selector() -> SelectSelector:

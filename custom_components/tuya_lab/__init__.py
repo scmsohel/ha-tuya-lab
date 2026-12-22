@@ -10,10 +10,16 @@ from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_DEVICE_ID, CONF_PROFILE, DOMAIN
+from .blaster import BlasterController
 from .coordinator import TuyaProfileCoordinator
 from .profile import load_profiles
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.REMOTE,
+]
 
 
 async def async_get_profiles(hass: HomeAssistant) -> dict[str, dict]:
@@ -30,6 +36,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _remove_stale_entities(hass, entry, profile)
     coordinator = TuyaProfileCoordinator(hass, entry, profile)
+    if profile.get("blaster"):
+        coordinator.blaster = BlasterController(
+            hass, entry.entry_id, coordinator, profile["blaster"]
+        )
+        await coordinator.blaster.async_load()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))

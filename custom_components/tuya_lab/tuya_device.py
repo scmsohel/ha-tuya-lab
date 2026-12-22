@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import queue
 import threading
 import time
 from collections.abc import Callable
@@ -29,6 +30,8 @@ class TuyaLocalWorker(threading.Thread):
         poll_interval: int,
         on_dps: Callable[[dict[str, Any]], None],
         on_state: Callable[[bool], None],
+        socket_timeout: float = 3,
+        heartbeat_interval: int = 0,
     ) -> None:
         super().__init__(daemon=True, name=f"tuya_lab_{device_id}")
         self._host = host
@@ -40,11 +43,26 @@ class TuyaLocalWorker(threading.Thread):
         self._poll_interval = poll_interval
         self._on_dps = on_dps
         self._on_state = on_state
+        self._socket_timeout = socket_timeout
+        self._heartbeat = heartbeat_interval
+        self._commands: queue.Queue[tuple[int, Any]] = queue.Queue()
         self._stop_event = threading.Event()
         self._was_connected = False
 
     def stop(self) -> None:
         self._stop_event.set()
+
+    def send(self, dp: int, value: Any) -> None:
+        """Queue a DP write; it is sent from the worker thread."""
+        self._commands.put((int(dp), value))
+
+    def _flush_commands(self, dev: tinytuya.Device) -> None:
+        while True:
+            try:
+                dp, value = self._commands.get_nowait()
+            except queue.Empty:
+                return
+            dev.set_value(dp, value, nowait=True)
 
     def run(self) -> None:
         while not self._stop_event.is_set():
@@ -63,7 +81,7 @@ class TuyaLocalWorker(threading.Thread):
             self._device_id, self._host, self._local_key, version=self._version
         )
         dev.set_socketPersistent(True)
-        for name, arg in (("set_socketTimeout", 3), ("set_socketRetryLimit", 1)):
+        for name, arg in (("set_socketTimeout", self._socket_timeout), ("set_socketRetryLimit", 1)):
             fn = getattr(dev, name, None)
             if fn:
                 fn(arg)
@@ -94,11 +112,18 @@ class TuyaLocalWorker(threading.Thread):
         self._was_connected = True
         self._emit(first)
 
+        while not self._commands.empty():  # drop writes queued while offline
+            self._commands.get_nowait()
         last_trigger = 0.0
+        last_heartbeat = time.monotonic()
         last_poll = time.monotonic()
         try:
             while not self._stop_event.is_set():
                 now = time.monotonic()
+                self._flush_commands(dev)
+                if self._heartbeat and now - last_heartbeat >= self._heartbeat:
+                    dev.heartbeat(nowait=True)
+                    last_heartbeat = now
                 if self._trigger and now - last_trigger >= self._trigger["interval"]:
                     dev.set_value(self._trigger["dp"], self._trigger["value"], nowait=True)
                     last_trigger = now
@@ -106,7 +131,10 @@ class TuyaLocalWorker(threading.Thread):
                     self._emit(dev.status())
                     last_poll = now
                 self._emit(dev.receive())
-                if time.monotonic() - self._last_data > self._stale_timeout:
+                if (
+                    self._stale_timeout
+                    and time.monotonic() - self._last_data > self._stale_timeout
+                ):
                     raise TimeoutError("no data from device")
         finally:
             try:

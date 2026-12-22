@@ -20,7 +20,10 @@ def _valid(data: Any, file: Path) -> bool:
             _LOGGER.warning("Profile %s ignored: missing '%s'", file.name, key)
             return False
     for ent in data["entities"]:
-        for key in ("key", "name", "dp"):
+        needed = ["key", "name"]
+        if ent.get("platform", "sensor") in ("sensor", "remote"):
+            needed.append("dp")
+        for key in needed:
             if key not in ent:
                 _LOGGER.warning(
                     "Profile %s ignored: entity missing '%s'", file.name, key
