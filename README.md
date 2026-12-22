@@ -122,11 +122,67 @@ A Tuya IoT Platform account and project may be required to retrieve the local ke
 
 ## Included device profiles
 
-| Profile ID | Device | Exposed information |
+Tuya Lab currently ships with five JSON profile files covering three device families.
+
+| Profile ID | Device | Main entities and functions |
 | --- | --- | --- |
 | `yr_meter_dc` | YR-Meter DC Solar Monitor | Voltage, current, power, total energy and diagnostic thresholds |
+| `breaker_1p` | Tuya single-phase metering breaker | Voltage, current, power, power factor, frequency, total energy and diagnostic values |
+| `dlq_breaker_1p` | Tuya single-phase leakage breaker | Voltage, current, power, power factor, frequency, total energy and diagnostic values |
+| `ir_rf_blaster` | Tuya IR + RF universal blaster | Online status, learn/send IR, learn/send RF, infrared emitter and optional remote |
+| `ir_rf_blaster_201` | Tuya WNYKQ IR + RF blaster | Online status, learn/send IR and RF, and optional named-command remote |
 
-The profile library can grow as device mappings are tested and contributed.
+### 1. YR-Meter DC Solar Monitor — `yr_meter_dc`
+
+- **Product ID:** `5nv95ncyon8cyuls`
+- **Category:** `zndb`
+- **Live measurements:** Voltage, current and power decoded from DP 120.
+- **Energy:** Total energy from DP 1.
+- **Diagnostics:** Overvoltage, undervoltage, overcurrent and overpower thresholds, plus meter type.
+- **Live-data trigger:** Writes `online` to DP 44 periodically so the meter pushes live readings.
+
+### 2. Single-phase metering breaker — `breaker_1p`
+
+- **Product ID:** `u0cxoxtfelys3ufx`
+- **Category:** `dlq`
+- **Measurements:** Voltage, current, power, power factor, frequency and total energy.
+- **Diagnostics:** Leakage current and breaker ID.
+- **Live-data trigger:** Writes `true` to DP 106 to request refreshed readings.
+- **Safety:** This profile does not operate the breaker switch (DP 16) or any clear/reset DP.
+
+### 3. Single-phase leakage breaker — `dlq_breaker_1p`
+
+- **Product ID:** `u0cxoxtfelys3ufx`
+- **Category:** `dlq`
+- **Measurements:** Voltage, current, power, power factor, frequency and total energy.
+- **Diagnostics:** Leakage current and breaker ID.
+- **Live-data trigger:** Writes `true` to DP 106 to request refreshed readings.
+- **Safety:** This profile does not operate the breaker switch (DP 16) or any clear/reset DP.
+
+The `breaker_1p` profile also declares `dlq_breaker_1p` as an alias. Both profile IDs are included for compatibility with existing configurations.
+
+### 4. IR + RF universal blaster — `ir_rf_blaster`
+
+- **Product ID:** `x0lyfgjuguuh1vof`
+- **Blaster data points:** DP 201 for sending and DP 202 for learned codes.
+- **Functions:** Online status, Learn IR, Send IR, Learn RF and Send RF.
+- **Infrared:** Provides a native Home Assistant infrared emitter on supported Home Assistant versions.
+- **Remote:** An optional named-command remote entity, disabled by default.
+- **RF frequency:** 433 MHz.
+
+### 5. Tuya WNYKQ IR + RF blaster — `ir_rf_blaster_201`
+
+- **Product ID:** `x0lyfgjuguuh1vof`
+- **Blaster data points:** DP 201 for sending and DP 202 for learned codes.
+- **Functions:** Online status, Learn IR, Send IR, Learn RF and Send RF.
+- **Remote:** An optional named-command remote entity, disabled by default.
+- **RF frequency:** 433 MHz.
+
+The `ir_rf_blaster` profile declares `ir_rf_blaster_201` as an alias. The WNYKQ-specific profile is also shipped separately for compatibility.
+
+**Important:** Profile availability does not guarantee compatibility with every device carrying a similar product name. Confirm the product ID, DP behaviour and protocol version before selecting a profile.
+
+The profile library can grow as more devices are inspected, tested and contributed.
 
 ## Discover and debug Data Points
 
