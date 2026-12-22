@@ -5,7 +5,9 @@ from tinytuya's IRRemoteControlDevice (IR).
 """
 from __future__ import annotations
 
+import base64
 import json
+import struct
 from typing import Any
 
 
@@ -63,3 +65,29 @@ def build_send(kind: str, code: str) -> str:
     if kind == "key1":
         return key1_send(code)
     return ir_send(code)
+
+
+def timings_to_code(timings: list[int]) -> str:
+    """Signed microsecond timings (+mark, -space) -> Tuya IR code.
+
+    Tuya's code is base64 of little-endian uint16 durations, alternating
+    mark/space, starting with a mark (same as tinytuya's pulses_to_base64).
+    """
+    durations: list[int] = []
+    last_sign = 0
+    for raw in timings:
+        value = int(raw)
+        if value == 0:
+            continue
+        sign = 1 if value > 0 else -1
+        if not durations and sign < 0:
+            continue  # must start with a mark
+        if durations and sign == last_sign:
+            durations[-1] += abs(value)  # merge same-level neighbours
+        else:
+            durations.append(abs(value))
+        last_sign = sign
+    if not durations:
+        raise ValueError("no timings")
+    durations = [min(max(d, 1), 65535) for d in durations]
+    return base64.b64encode(struct.pack(f"<{len(durations)}H", *durations)).decode("ascii")

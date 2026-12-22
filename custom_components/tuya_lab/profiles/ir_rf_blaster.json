@@ -1,0 +1,69 @@
+{
+  "id": "ir_rf_blaster",
+  "aliases": [
+    "ir_rf_blaster_201"
+  ],
+  "name": "IR + RF remote blaster (Tuya, DP 201/202)",
+  "description": "Universal IR + RF (433 MHz) blaster. No sensor data: commands are JSON strings written to DP 201, learned codes come back on DP 202. Entities: Online, Learn/Send IR and RF buttons (replay the last learned code), an IR emitter on Home Assistant's native infrared platform (works with HAIR and other IR integrations), and an optional remote entity for named commands (disabled by default).",
+  "product_ids": [
+    "x0lyfgjuguuh1vof"
+  ],
+  "stale_timeout": 0,
+  "heartbeat_interval": 10,
+  "poll_interval": 300,
+  "blaster": {
+    "dp": 201,
+    "learn_dp": 202,
+    "rf_frequency": "433",
+    "learn_timeout": 30
+  },
+  "entities": [
+    {
+      "platform": "binary_sensor",
+      "key": "online",
+      "name": "Online"
+    },
+    {
+      "platform": "button",
+      "key": "learn_ir",
+      "name": "Learn IR",
+      "action": "learn_ir",
+      "icon": "mdi:remote"
+    },
+    {
+      "platform": "button",
+      "key": "send_ir",
+      "name": "Send IR",
+      "action": "send_ir",
+      "icon": "mdi:send"
+    },
+    {
+      "platform": "button",
+      "key": "learn_rf",
+      "name": "Learn RF",
+      "action": "learn_rf",
+      "icon": "mdi:radio-tower"
+    },
+    {
+      "platform": "button",
+      "key": "send_rf",
+      "name": "Send RF",
+      "action": "send_rf",
+      "icon": "mdi:send-variant"
+    },
+    {
+      "platform": "infrared",
+      "key": "ir_emitter",
+      "name": "IR emitter",
+      "dp": 201
+    },
+    {
+      "platform": "remote",
+      "key": "remote",
+      "name": "Remote",
+      "dp": 201,
+      "learn_dp": 202,
+      "enabled_default": false
+    }
+  ]
+}

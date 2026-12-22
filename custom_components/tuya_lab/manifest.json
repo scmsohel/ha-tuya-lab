@@ -1,12 +1,19 @@
 {
   "domain": "tuya_lab",
   "name": "Tuya Lab",
-  "codeowners": ["@scmsohel"],
+  "after_dependencies": [
+    "infrared"
+  ],
+  "codeowners": [
+    "@scmsohel"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/scmsohel/ha-tuya-lab",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/scmsohel/ha-tuya-lab/issues",
-  "requirements": ["tinytuya>=1.17.0"],
-  "version": "0.5.0"
+  "requirements": [
+    "tinytuya>=1.17.0"
+  ],
+  "version": "0.6.0"
 }

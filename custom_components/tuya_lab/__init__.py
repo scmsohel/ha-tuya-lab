@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import CONF_DEVICE_ID, CONF_PROFILE, DOMAIN
 from .blaster import BlasterController
 from .coordinator import TuyaProfileCoordinator
-from .profile import load_profiles
+from .profile import find_profile, load_profiles
 
 PLATFORMS = [
     Platform.SENSOR,
@@ -20,6 +20,8 @@ PLATFORMS = [
     Platform.BUTTON,
     Platform.REMOTE,
 ]
+if hasattr(Platform, "INFRARED"):  # Home Assistant 2026.4+
+    PLATFORMS.append(Platform.INFRARED)
 
 
 async def async_get_profiles(hass: HomeAssistant) -> dict[str, dict]:
@@ -30,7 +32,7 @@ async def async_get_profiles(hass: HomeAssistant) -> dict[str, dict]:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     profiles = await async_get_profiles(hass)
-    profile = profiles.get(entry.data[CONF_PROFILE])
+    profile = find_profile(profiles, entry.data[CONF_PROFILE])
     if profile is None:
         raise ConfigEntryError(f"Profile '{entry.data[CONF_PROFILE]}' not found")
 

@@ -69,3 +69,13 @@ def decode_value(raw: Any, entity: dict[str, Any]) -> Any:
     if mult is not None and isinstance(value, (int, float)) and not isinstance(value, bool):
         value = round(value * mult, 6)
     return value
+
+
+def find_profile(profiles: dict[str, dict[str, Any]], profile_id: str) -> dict[str, Any] | None:
+    """Look a profile up by id, falling back to its old names (aliases)."""
+    if profile_id in profiles:
+        return profiles[profile_id]
+    for prof in profiles.values():
+        if profile_id in prof.get("aliases", []):
+            return prof
+    return None
